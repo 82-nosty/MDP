@@ -1,0 +1,36 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.env
+.venv/
+venv/
+ENV/
+
+# PyInstaller build artifacts
+build/
+dist/
+*.manifest
+*.spec.bak
+
+# Large binary executables (GitHub 100MB file limit)
+bin/*.exe
+!bin/.gitkeep
+!bin/README_LICENSE.txt
+
+# User local data & settings
+settings.json
+logs/
+*.log
+
+# Audio downloads (DO NOT COMMIT COPYRIGHTED AUDIO TO GIT)
+downloads/*
+!downloads/.gitkeep
+
+# Operating System files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+

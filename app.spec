@@ -1,0 +1,86 @@
+# -*- mode: python ; coding: utf-8 -*-
+import sys
+import os
+
+block_cipher = None
+
+a = Analysis(
+    ['main.py'],
+    pathex=['.'],
+    binaries=[('bin/ffmpeg.exe', 'bin')],
+    datas=[],
+    hiddenimports=[
+        'mutagen',
+        'mutagen.mp4',
+        'mutagen.mp3',
+        'mutagen.id3',
+        'PIL',
+        'PIL.Image',
+        'PIL.JpegImagePlugin',
+        'PIL.PngImagePlugin',
+        'PIL.WebPImagePlugin',
+        'yt_dlp',
+        'yt_dlp.extractor',
+        'yt_dlp.postprocessor',
+        'src.config',
+        'src.core.logger',
+        'src.core.downloader',
+        'src.core.ffmpeg',
+        'src.core.image_utils',
+        'src.core.music_db',
+        'src.core.settings',
+        'src.core.tagger',
+        'src.ui.dialogs',
+        'src.ui.downloader_tab',
+        'src.ui.editor_tab',
+        'src.ui.elided_label',
+        'src.ui.main_window',
+        'src.ui.settings_tab',
+        'src.ui.styles',
+    ],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[
+        'torch',
+        'torchvision',
+        'torchaudio',
+        'scipy',
+        'sklearn',
+        'cv2',
+        'matplotlib',
+        'pandas',
+        'IPython',
+        'notebook',
+        'tkinter',
+    ],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    [],
+    name='MDP',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+)
+
