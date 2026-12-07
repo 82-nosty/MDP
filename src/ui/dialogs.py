@@ -1,22 +1,27 @@
+import html
 from typing import List, Dict, Any, Optional
 from PyQt5 import QtCore, QtWidgets
 
 class CandidateSelectionDialog(QtWidgets.QDialog):
-    def __init__(self, candidates: List[Dict[str, Any]], parent=None):
+    def __init__(self, candidates: List[Dict[str, Any]], parent=None, prompt_text: Optional[str] = None):
         super().__init__(parent)
         self.candidates = candidates
+        self.prompt_text = prompt_text
         self.selected_candidate: Optional[Dict[str, Any]] = None
         self.init_ui()
 
     def init_ui(self):
         self.setWindowTitle("음반 검색 결과")
-        self.resize(620, 270)
+        self.resize(660, 310)
+        self.setMinimumSize(580, 260)
 
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
 
-        label = QtWidgets.QLabel(f"검색 결과 {len(self.candidates)}개:")
+        header_text = self.prompt_text if self.prompt_text else f"검색 결과 {len(self.candidates)}개:"
+        label = QtWidgets.QLabel(header_text)
+        label.setWordWrap(True)
         label.setStyleSheet("color: #cccccc; font-size: 9pt;")
         layout.addWidget(label)
 
@@ -108,27 +113,29 @@ class CandidateSelectionDialog(QtWidgets.QDialog):
 
 
 class DuplicateResolutionDialog(QtWidgets.QDialog):
-    """동일 파일명 발견 시 덮어쓰기 / 건너뛰기 및 일괄 적용 선택 팝업"""
+    """동일 파일명 발견 시 덮어쓰기 / 번호 붙여 다운로드 / 건너뛰기 및 일괄 적용 선택 팝업"""
     def __init__(self, filename: str, parent=None):
         super().__init__(parent)
         self.filename = filename
-        self.action = 'skip'  # 'overwrite' 또는 'skip'
+        self.action = 'skip'  # 'overwrite', 'rename', 'skip'
         self.apply_to_all = False
         self.init_ui()
 
     def init_ui(self):
         self.setWindowTitle("중복 파일 발견")
-        self.setFixedWidth(460)
+        self.setFixedWidth(480)
 
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(10)
 
+        safe_name = html.escape(self.filename)
         msg_label = QtWidgets.QLabel(
-            f"동일한 이름의 파일이 이미 저장 폴더에 존재합니다:\n\n"
-            f"<b>{self.filename}</b>\n\n"
-            f"이 파일을 덮어쓰시겠습니까, 아니면 건너뛰시겠습니까?"
+            f"동일한 이름의 파일이 이미 저장 폴더에 존재합니다:<br><br>"
+            f"<b>{safe_name}</b><br><br>"
+            f"처리 방식을 선택하세요. ('다운로드' 선택 시 파일명 뒤에 번호가 추가됩니다)"
         )
+        msg_label.setTextFormat(QtCore.Qt.RichText)
         msg_label.setWordWrap(True)
         msg_label.setStyleSheet("font-size: 9pt; color: #ffffff;")
         layout.addWidget(msg_label)
@@ -138,16 +145,22 @@ class DuplicateResolutionDialog(QtWidgets.QDialog):
         self.apply_all_check.setStyleSheet("font-size: 9pt; color: #4da3ff; font-weight: bold;")
         layout.addWidget(self.apply_all_check)
 
-        # 버튼 영역: [덮어쓰기] [건너뛰기]
+        # 버튼 영역: [덮어쓰기] [다운로드] [건너뛰기]
         btn_layout = QtWidgets.QHBoxLayout()
         btn_layout.setSpacing(8)
         btn_layout.addStretch()
 
         self.overwrite_btn = QtWidgets.QPushButton("덮어쓰기")
         self.overwrite_btn.setFixedHeight(28)
-        self.overwrite_btn.setStyleSheet("font-weight: bold;")
         self.overwrite_btn.clicked.connect(self.on_overwrite)
         btn_layout.addWidget(self.overwrite_btn)
+
+        self.rename_btn = QtWidgets.QPushButton("다운로드")
+        self.rename_btn.setFixedHeight(28)
+        self.rename_btn.setToolTip("기존 파일을 유지하고 파일명 뒤에 (2), (3) 등 번호를 붙여 새로 저장합니다.")
+        self.rename_btn.setStyleSheet("font-weight: bold;")
+        self.rename_btn.clicked.connect(self.on_rename)
+        btn_layout.addWidget(self.rename_btn)
 
         self.skip_btn = QtWidgets.QPushButton("건너뛰기")
         self.skip_btn.setFixedHeight(28)
@@ -159,6 +172,11 @@ class DuplicateResolutionDialog(QtWidgets.QDialog):
 
     def on_overwrite(self):
         self.action = 'overwrite'
+        self.apply_to_all = self.apply_all_check.isChecked()
+        self.accept()
+
+    def on_rename(self):
+        self.action = 'rename'
         self.apply_to_all = self.apply_all_check.isChecked()
         self.accept()
 

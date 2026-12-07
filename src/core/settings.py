@@ -152,7 +152,11 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     'cover_max_size': 600,
     'db_provider': 'all',
     'download_dir': DEFAULT_DOWNLOAD_DIR,
-    'custom_ffmpeg': ''
+    'custom_ffmpeg': '',
+    'groq_api_key': '',
+    'groq_model': 'openai/gpt-oss-20b',
+    'auto_tag_single': True,
+    'prompt_on_ai_miss': True,
 }
 
 class SettingsManager:

@@ -14,11 +14,11 @@ yt-dlp 기반 오디오 다운로더 및 MusicBrainz / Apple Music 메타데이�
 
 ## 주요 기능
 
-- **오디오 다운로드:** YouTube 및 SoundCloud 단일 트랙, 재생목록, 다중 URL 일괄 처리. 파일명 기반 실시간 중복 감지 및 덮어쓰기/건너뛰기(일괄 적용) 제어.
+- **오디오 다운로드:** YouTube 및 SoundCloud 단일 트랙, 재생목록, 다중 URL 일괄 처리. 단일 영상 **챕터별 분할 저장**, 재생목록·다중 URL·다중 챕터 시 하위 폴더 생성 확인 및 파일명 기반 실시간 중복 제어(덮어쓰기 / 번호 붙여 다운로드 / 건너뛰기, 일괄 적용) 지원.
 - **포맷 변환:** M4A(AAC), MP3, FLAC, OPUS 지원. FFmpeg 64-bit 내장.
 - **커버 아트 처리:** 16:9 등 와이드 썸네일의 1:1 중앙 크롭, 레거시 기기 호환 베이스라인 JPEG 인코딩 및 기기별 해상도 다운샘플링 지원.
-- **공식 음반 DB 연동:** MusicBrainz 및 다지역(KR, US, JP) Apple Music API를 통한 트랙명, 아티스트, 앨범, 트랙 번호, 연도, 장르, 고해상도 커버 일괄 매칭.
-- **안전한 태그 편집:** 가변 스플리터 뷰, 수정사항 변경 감지 및 미저장 상태 전환 시 확인 팝업 제공.
+- **공식 음반 DB 및 AI 매칭:** MusicBrainz·다지역(KR, US, JP) Apple Music API 연동(장르명 Apple Music Korea 표준 자동 변환), 플레이리스트 통합 매칭, 설정 탭 Groq API Key 기반 검색어 정제·설명란 타임스탬프 챕터 파싱·단일/챕터 자동 태깅 및 AI 매칭 실패 시 후보 선택 팝업 지원.
+- **안전한 태그 편집:** 가변 스플리터 뷰, 하위 폴더 트리 표시 및 폴더 단위 일괄 태그/커버 편집, 한 줄 미니 플레이어·파일명 변경, 수정사항 변경 감지 및 미저장 상태 전환 시 확인 팝업, `Delete` 키 파일 삭제 지원.
 - **기기별 프리셋:** 세대별 하드웨어 버퍼 한계, 베이스라인 JPEG 엄수, ID3v2.3 UTF-16 규격을 반영한 맞춤형 하드웨어 프로필 탑재.
 
 ---
@@ -93,9 +93,12 @@ MDP/
 ├── src/
 │   ├── config.py            # 전역 상수
 │   ├── core/
-│   │   ├── downloader.py    # yt-dlp 다운로드 파이프라인
+│   │   ├── apple_genres.py  # Apple Music Korea 공식 장르 정규화 매핑
+│   │   ├── downloader.py    # yt-dlp 다운로드 및 챕터 분할 파이프라인
 │   │   ├── ffmpeg.py        # FFmpeg 감지 유틸
+│   │   ├── groq_helper.py   # Groq AI 검색어 정제 및 후보 매칭
 │   │   ├── image_utils.py   # Pillow 1:1 크롭 및 리사이즈
+│   │   ├── logger.py        # 파일 로깅 및 전역 예외 처리
 │   │   ├── music_db.py      # MusicBrainz & Apple Music API
 │   │   ├── settings.py      # 설정 관리자
 │   │   └── tagger.py        # Mutagen 오디오 태그 입출력

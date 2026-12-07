@@ -15,13 +15,13 @@ class SettingsTab(QtWidgets.QWidget):
 
     def init_ui(self):
         layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(8)
+        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setSpacing(6)
 
         # 1. 프로필
         profile_group = QtWidgets.QGroupBox("최적화 프로필")
         profile_layout = QtWidgets.QHBoxLayout(profile_group)
-        profile_layout.setContentsMargins(8, 6, 8, 6)
+        profile_layout.setContentsMargins(8, 4, 8, 4)
 
         profile_layout.addWidget(QtWidgets.QLabel("프로필:"))
         self.profile_combo = QtWidgets.QComboBox()
@@ -36,7 +36,8 @@ class SettingsTab(QtWidgets.QWidget):
         # 2. 오디오 및 태그 설정
         audio_group = QtWidgets.QGroupBox("오디오 및 메타데이터 설정")
         audio_layout = QtWidgets.QGridLayout(audio_group)
-        audio_layout.setVerticalSpacing(6)
+        audio_layout.setContentsMargins(8, 5, 8, 5)
+        audio_layout.setVerticalSpacing(4)
         audio_layout.setHorizontalSpacing(8)
 
         # 기본 포맷
@@ -88,8 +89,10 @@ class SettingsTab(QtWidgets.QWidget):
         # 3. 외부 도구 및 DB 설정
         ext_group = QtWidgets.QGroupBox("외부 서비스 및 도구")
         ext_layout = QtWidgets.QGridLayout(ext_group)
-        ext_layout.setVerticalSpacing(6)
+        ext_layout.setContentsMargins(8, 5, 8, 5)
+        ext_layout.setVerticalSpacing(5)
         ext_layout.setHorizontalSpacing(8)
+        ext_layout.setColumnStretch(1, 1)
 
         # DB 검색 엔진
         ext_layout.addWidget(QtWidgets.QLabel("음반 DB 검색:"), 0, 0)
@@ -97,18 +100,49 @@ class SettingsTab(QtWidgets.QWidget):
         self.db_combo.addItem("MusicBrainz + Apple Music", "all")
         self.db_combo.addItem("MusicBrainz", "musicbrainz")
         self.db_combo.addItem("Apple Music", "itunes")
-        ext_layout.addWidget(self.db_combo, 0, 1)
+        ext_layout.addWidget(self.db_combo, 0, 1, 1, 2)
 
         # 커스텀 FFmpeg 경로
         ext_layout.addWidget(QtWidgets.QLabel("FFmpeg 경로:"), 1, 0)
-        ffmpeg_box = QtWidgets.QHBoxLayout()
         self.ffmpeg_edit = QtWidgets.QLineEdit()
+        self.ffmpeg_edit.setFixedHeight(25)
         self.ffmpeg_edit.setPlaceholderText("비워두면 자동 감지")
-        ffmpeg_box.addWidget(self.ffmpeg_edit)
+        ext_layout.addWidget(self.ffmpeg_edit, 1, 1)
         self.ffmpeg_browse_btn = QtWidgets.QPushButton("찾아보기")
+        self.ffmpeg_browse_btn.setFixedSize(74, 25)
         self.ffmpeg_browse_btn.clicked.connect(self.browse_ffmpeg)
-        ffmpeg_box.addWidget(self.ffmpeg_browse_btn)
-        ext_layout.addLayout(ffmpeg_box, 1, 1)
+        ext_layout.addWidget(self.ffmpeg_browse_btn, 1, 2)
+
+        # Groq API Key
+        ext_layout.addWidget(QtWidgets.QLabel("Groq API Key:"), 2, 0)
+        self.groq_key_edit = QtWidgets.QLineEdit()
+        self.groq_key_edit.setFixedHeight(25)
+        self.groq_key_edit.setEchoMode(QtWidgets.QLineEdit.Password)
+        self.groq_key_edit.setPlaceholderText("gsk_... (미입력 시 AI 보조 매핑 비활성화)")
+        self.groq_key_edit.setToolTip("console.groq.com에서 신용카드 없이 무료 API Key를 발급받아 입력할 수 있습니다.")
+        ext_layout.addWidget(self.groq_key_edit, 2, 1)
+        self.groq_key_toggle_btn = QtWidgets.QPushButton("표시")
+        self.groq_key_toggle_btn.setCheckable(True)
+        self.groq_key_toggle_btn.setFixedSize(74, 25)
+        self.groq_key_toggle_btn.toggled.connect(self.toggle_groq_key_visibility)
+        ext_layout.addWidget(self.groq_key_toggle_btn, 2, 2)
+
+        # Groq AI 모델
+        ext_layout.addWidget(QtWidgets.QLabel("Groq AI 모델:"), 3, 0)
+        self.groq_model_combo = QtWidgets.QComboBox()
+        self.groq_model_combo.addItem("GPT OSS 20B (초고속 / 권장)", "openai/gpt-oss-20b")
+        self.groq_model_combo.addItem("GPT OSS 120B (고정밀 추론)", "openai/gpt-oss-120b")
+        self.groq_model_combo.addItem("Qwen 3.8 27B (초고속 / 다국어·비전)", "qwen/qwen3.8-27b")
+        ext_layout.addWidget(self.groq_model_combo, 3, 1, 1, 2)
+
+        # 단일 곡 다운로드 자동 태깅 토글
+        self.auto_tag_single_check = QtWidgets.QCheckBox("일반 단일 곡 다운로드 시 음반 DB / AI 자동 태깅")
+        self.auto_tag_single_check.setToolTip("활성화하면 플레이리스트/챕터 분할이 아닌 일반 단일 곡 다운로드 시에도 공식 음반 메타데이터와 커버를 자동 매칭합니다.")
+        ext_layout.addWidget(self.auto_tag_single_check, 4, 0, 1, 3)
+
+        self.prompt_on_ai_miss_check = QtWidgets.QCheckBox("AI 자동 매칭 실패 시 후보 선택 창 띄우기")
+        self.prompt_on_ai_miss_check.setToolTip("활성화하면 AI가 자동 매칭에 실패하고 검색 후보가 존재할 때 수동 선택 팝업을 띄웁니다. (해제 시 기본 태그 유지)")
+        ext_layout.addWidget(self.prompt_on_ai_miss_check, 5, 0, 1, 3)
 
         layout.addWidget(ext_group)
 
@@ -126,6 +160,12 @@ class SettingsTab(QtWidgets.QWidget):
 
         layout.addLayout(btn_layout)
         layout.addStretch()
+
+    def toggle_groq_key_visibility(self, checked: bool):
+        self.groq_key_edit.setEchoMode(
+            QtWidgets.QLineEdit.Normal if checked else QtWidgets.QLineEdit.Password
+        )
+        self.groq_key_toggle_btn.setText("숨김" if checked else "표시")
 
     def browse_ffmpeg(self):
         dir_path = QtWidgets.QFileDialog.getExistingDirectory(self, "FFmpeg 폴더 선택", self.ffmpeg_edit.text())
@@ -180,6 +220,16 @@ class SettingsTab(QtWidgets.QWidget):
         # 커스텀 FFmpeg
         self.ffmpeg_edit.setText(data.get('custom_ffmpeg', ''))
 
+        # Groq API 설정
+        self.groq_key_edit.setText(data.get('groq_api_key', ''))
+        g_model = str(data.get('groq_model', 'openai/gpt-oss-20b'))
+        idx = self.groq_model_combo.findData(g_model)
+        if idx >= 0:
+            self.groq_model_combo.setCurrentIndex(idx)
+
+        self.auto_tag_single_check.setChecked(bool(data.get('auto_tag_single', True)))
+        self.prompt_on_ai_miss_check.setChecked(bool(data.get('prompt_on_ai_miss', True)))
+
     def on_profile_changed(self, index):
         prof_key = self.profile_combo.currentData()
         if prof_key in PROFILES:
@@ -210,6 +260,10 @@ class SettingsTab(QtWidgets.QWidget):
             'cover_max_size': self.cover_size_combo.currentData(),
             'db_provider': self.db_combo.currentData(),
             'custom_ffmpeg': self.ffmpeg_edit.text().strip(),
+            'groq_api_key': self.groq_key_edit.text().strip(),
+            'groq_model': self.groq_model_combo.currentData(),
+            'auto_tag_single': self.auto_tag_single_check.isChecked(),
+            'prompt_on_ai_miss': self.prompt_on_ai_miss_check.isChecked(),
         }
         self.settings.save(new_data)
         self.settings_saved.emit()

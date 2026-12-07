@@ -20,8 +20,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def init_ui(self):
         self.setWindowTitle(APP_NAME)
-        # Rufus 스타일 컴팩트 고정 크기 (하단 공백 제거)
-        self.setFixedSize(660, 485)
+        # Rufus 스타일 컴팩트 고정 크기 (설정 탭 및 로그창 여유 공간 확보)
+        self.setFixedSize(660, 535)
         self.setStyleSheet(DARK_STYLESHEET)
 
         central_widget = QtWidgets.QWidget()
@@ -85,6 +85,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def on_tab_changed(self, new_index: int):
         if self._active_tab_index == 1 and new_index != 1:
+            self.editor_tab.stop_player()
             if self.editor_tab.has_unsaved_changes():
                 decision = self.editor_tab.confirm_save_if_modified()
                 if decision == 'cancelled':
@@ -101,9 +102,25 @@ class MainWindow(QtWidgets.QMainWindow):
             self.editor_tab.set_current_folder(save_dir)
 
     def closeEvent(self, event):
+        worker = getattr(self.downloader_tab, 'worker', None)
+        if worker and worker.isRunning():
+            ans = QtWidgets.QMessageBox.question(
+                self,
+                "종료 확인",
+                "다운로드 작업이 진행 중입니다.\n작업을 중단하고 프로그램을 종료하시겠습니까?",
+                QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No,
+                QtWidgets.QMessageBox.No,
+            )
+            if ans != QtWidgets.QMessageBox.Yes:
+                event.ignore()
+                return
+            worker.cancel()
+            worker.wait(3000)
+
         if self.editor_tab.has_unsaved_changes():
             decision = self.editor_tab.confirm_save_if_modified()
             if decision == 'cancelled':
                 event.ignore()
                 return
+        self.editor_tab.stop_player()
         event.accept()
