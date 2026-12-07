@@ -2,7 +2,12 @@
 # Licensed under the GNU General Public License v3.0 (GPL-3.0).
 # See LICENSE for details.
 
+import os
 import sys
+
+# M4A/FLAC 등 재생을 위해 구형 DirectShow 대신 Windows Media Foundation 백엔드 우선 사용
+os.environ.setdefault('QT_MULTIMEDIA_PREFERRED_PLUGINS', 'windowsmediafoundation')
+
 from PyQt5 import QtWidgets
 
 from src.core.logger import setup_global_exception_handler

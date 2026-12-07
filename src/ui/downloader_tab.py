@@ -1,14 +1,14 @@
 import os
 import re
 from typing import Optional
-from PyQt5 import QtWidgets
+from PyQt5 import QtGui, QtWidgets
 from PyQt5.QtCore import Qt, pyqtSignal
 
 from src.config import DEFAULT_DOWNLOAD_DIR
 from src.core.settings import SettingsManager
 from src.core.downloader import DownloadWorker
 from src.ui.elided_label import ElidedLabel
-from src.ui.dialogs import DuplicateResolutionDialog
+from src.ui.dialogs import DuplicateResolutionDialog, CandidateSelectionDialog
 
 class DownloaderTab(QtWidgets.QWidget):
     download_finished = pyqtSignal()
@@ -67,6 +67,9 @@ class DownloaderTab(QtWidgets.QWidget):
         chk_layout.setContentsMargins(0, 0, 0, 0)
         self.crop_checkbox = QtWidgets.QCheckBox("1:1 커버 자동 크롭")
         chk_layout.addWidget(self.crop_checkbox)
+        self.chapter_split_checkbox = QtWidgets.QCheckBox("챕터별 분할 저장 (단일 영상)")
+        self.chapter_split_checkbox.setToolTip("단일 영상에 YouTube 챕터가 있는 경우 챕터별 곡 파일로 분할 저장합니다.")
+        chk_layout.addWidget(self.chapter_split_checkbox)
         chk_layout.addStretch()
         opt_layout.addLayout(chk_layout, 2, 0, 1, 3)
 
@@ -94,13 +97,14 @@ class DownloaderTab(QtWidgets.QWidget):
         self.current_progress_bar.setFormat("개별 곡: 대기 중 (%p%)")
         prog_layout.addWidget(self.current_progress_bar)
 
-        # 3-C. 콘솔 로그창 (높이 125px로 확장 확보)
+        # 3-C. 콘솔 로그창 (남은 세로 공간에 맞춰 자동 확장, 하단 UI 잘림 방지)
         self.log_text = QtWidgets.QPlainTextEdit()
         self.log_text.setReadOnly(True)
         self.log_text.setStyleSheet("background-color: #1a1a1a; font-family: 'Consolas', monospace; font-size: 8pt;")
-        self.log_text.setFixedHeight(125)
-        prog_layout.addWidget(self.log_text)
-        tab_layout.addWidget(prog_group)
+        self.log_text.setMinimumHeight(90)
+        self.log_text.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
+        prog_layout.addWidget(self.log_text, 1)
+        tab_layout.addWidget(prog_group, 1)
 
         # 4. 액션 버튼
         btn_layout = QtWidgets.QHBoxLayout()
@@ -160,6 +164,8 @@ class DownloaderTab(QtWidgets.QWidget):
         }
         color = color_map.get(level, "#cccccc")
         self.log_text.appendHtml(f"<span style='color: {color};'>[{level}] {text}</span>")
+        self.log_text.moveCursor(QtGui.QTextCursor.End)
+        self.log_text.ensureCursorVisible()
         sb = self.log_text.verticalScrollBar()
         sb.setValue(sb.maximum())
 
@@ -181,6 +187,7 @@ class DownloaderTab(QtWidgets.QWidget):
         save_dir = self.get_save_dir()
         output_format = self.format_combo.currentData()
         crop_square = self.crop_checkbox.isChecked()
+        split_chapters = self.chapter_split_checkbox.isChecked()
 
         self.download_btn.setEnabled(False)
         self.cancel_btn.setEnabled(True)
@@ -197,7 +204,8 @@ class DownloaderTab(QtWidgets.QWidget):
             save_dir=save_dir,
             output_format=output_format,
             crop_square=crop_square,
-            ffmpeg_dir=self.ffmpeg_dir
+            ffmpeg_dir=self.ffmpeg_dir,
+            split_chapters=split_chapters
         )
         self.worker.total_progress_changed.connect(self.on_total_progress)
         self.worker.track_progress_changed.connect(self.on_track_progress)
@@ -205,14 +213,91 @@ class DownloaderTab(QtWidgets.QWidget):
         self.worker.log_message.connect(self.append_log)
         self.worker.finished_summary.connect(self.on_finished)
         self.worker.duplicate_prompt_requested.connect(self.on_duplicate_prompt)
+        self.worker.playlist_metadata_confirm_requested.connect(self.on_playlist_metadata_confirm)
+        self.worker.playlist_candidate_prompt_requested.connect(self.on_playlist_candidate_prompt)
+        self.worker.subfolder_prompt_requested.connect(self.on_subfolder_prompt)
         self.worker.start()
 
     def on_duplicate_prompt(self, filename: str, response: dict, evt: object):
-        dialog = DuplicateResolutionDialog(filename, self)
-        dialog.exec_()
-        response['action'] = dialog.action
-        response['apply_to_all'] = dialog.apply_to_all
-        evt.set()
+        try:
+            dialog = DuplicateResolutionDialog(filename, self)
+            dialog.exec_()
+            response['action'] = dialog.action
+            response['apply_to_all'] = dialog.apply_to_all
+        finally:
+            evt.set()
+
+    def on_playlist_metadata_confirm(self, pl_title: str, pl_count: int, response: dict, evt: object):
+        try:
+            msg_box = QtWidgets.QMessageBox(self)
+            msg_box.setWindowTitle("플레이리스트 통합 정보 삽입")
+            msg_box.setIcon(QtWidgets.QMessageBox.Question)
+            msg_box.setText(
+                f"플레이리스트가 감지되었습니다.\n\n"
+                f"목록: {pl_title} (총 {pl_count}곡)\n\n"
+                f"공식 음반 DB를 기준으로 전체 곡의 메타데이터(앨범, 아티스트, 트랙 번호, 연도, 장르, 고화질 커버)를 통합 매칭하여 삽입하시겠습니까?"
+            )
+            yes_btn = msg_box.addButton("통합 정보 삽입", QtWidgets.QMessageBox.AcceptRole)
+            no_btn = msg_box.addButton("기본 정보만 사용", QtWidgets.QMessageBox.RejectRole)
+            msg_box.setDefaultButton(yes_btn)
+            msg_box.exec_()
+            response['confirm'] = (msg_box.clickedButton() == yes_btn)
+        finally:
+            evt.set()
+
+    def on_playlist_candidate_prompt(self, prompt_text: str, candidates: list, response: dict, evt: object):
+        try:
+            dialog = CandidateSelectionDialog(candidates, parent=self, prompt_text=prompt_text)
+            if dialog.exec_() == QtWidgets.QDialog.Accepted and dialog.selected_candidate:
+                response['candidate'] = dialog.selected_candidate
+            else:
+                response['candidate'] = None
+        finally:
+            evt.set()
+
+    def on_subfolder_prompt(self, reason_title: str, default_name: str, response: dict, evt: object):
+        try:
+            dialog = QtWidgets.QDialog(self)
+            dialog.setWindowTitle("하위 폴더 생성 확인")
+            dialog.setMinimumWidth(420)
+            layout = QtWidgets.QVBoxLayout(dialog)
+            layout.setContentsMargins(16, 14, 16, 14)
+            layout.setSpacing(10)
+
+            info_label = QtWidgets.QLabel(
+                f"{reason_title} 작업입니다.\n"
+                f"현재 저장 경로 아래에 하위 폴더를 생성하여 그 안에 저장할까요?"
+            )
+            info_label.setWordWrap(True)
+            layout.addWidget(info_label)
+
+            form_row = QtWidgets.QHBoxLayout()
+            form_row.setSpacing(8)
+            name_lbl = QtWidgets.QLabel("폴더명:")
+            name_edit = QtWidgets.QLineEdit(default_name)
+            name_edit.selectAll()
+            form_row.addWidget(name_lbl)
+            form_row.addWidget(name_edit, 1)
+            layout.addLayout(form_row)
+
+            btn_row = QtWidgets.QHBoxLayout()
+            btn_row.addStretch()
+            skip_btn = QtWidgets.QPushButton("현재 폴더에 저장")
+            create_btn = QtWidgets.QPushButton("하위 폴더 생성 후 진행")
+            create_btn.setDefault(True)
+            create_btn.clicked.connect(dialog.accept)
+            skip_btn.clicked.connect(dialog.reject)
+            btn_row.addWidget(skip_btn)
+            btn_row.addWidget(create_btn)
+            layout.addLayout(btn_row)
+
+            if dialog.exec_() == QtWidgets.QDialog.Accepted:
+                response['create'] = True
+                response['folder_name'] = name_edit.text().strip()
+            else:
+                response['create'] = False
+        finally:
+            evt.set()
 
     def cancel_download(self):
         if self.worker and self.worker.isRunning():
