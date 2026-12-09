@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MDP · Mp3 Downloader Plus</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="bar"><a aria-label="MDP 홈" class="brand" href="./index.html">MDP<span aria-hidden="true">.</span></a><nav aria-label="주 메뉴"><a href="#about">소개</a><a href="#features">기능</a><a href="guide.html">Docs</a><a href="https://github.com/82-nosty/MDP">GitHub ↗</a></nav></div></header>
+<main><section class="hero"><div class="hero-inner"><div class="pitch"><h1>MDP<span>.</span></h1><p class="fullname" lang="en">Mp3 Downloader Plus</p><p class="lead">음악을 내려받고, 내 플레이어에 맞게<br>파일 형식과 앨범 표지를 정리하세요.</p><a class="button" href="https://github.com/82-nosty/MDP/releases/latest/download/MDP.exe">↓　Windows용 다운로드</a><a class="sub" href="https://github.com/82-nosty/MDP/releases">릴리스 기록 ↗</a></div><figure class="viewer">
+<div class="views" role="group" aria-label="프로그램 화면 선택">
+<button type="button" data-view="download" aria-pressed="true">다운로더</button>
+<button type="button" data-view="editor" aria-pressed="false">태그 편집기</button>
+<button type="button" data-view="settings" aria-pressed="false">설정</button>
+</div>
+<a id="full-screen" href="assets/download.png"><img id="app-screen" src="assets/download.png" width="660" height="535" alt="M4A 챕터 분할 중 7/15곡 저장, 전체 진행률 46%"></a>
+<figcaption><span id="caption" aria-live="polite">클래식 선곡 · 15곡 중 7곡 저장 (시연)</span><a id="original" href="assets/download.png">원본 보기 ↗</a></figcaption>
+</figure></div></section>
+<section class="section intro" id="about"><h2>프로그램 소개</h2><p>MDP는 YouTube와 SoundCloud의 음악을 오디오 파일로 저장하는 Windows 프로그램입니다. 음악 폴더를 열어 앨범 단위로 태그를 고치거나, iPod과 구형 MP3 플레이어에 맞춰 음질과 표지 크기를 지정할 수 있습니다.</p></section>
+<section class="section" id="features"><div class="sectionhead"><h2>주요 기능</h2><a href="guide.html">사용 설명서 →</a></div>
+<div class="featurelist">
+<article><h3><a href="guide.html#download">재생목록과 챕터 분할</a></h3><p>주소 여러 개를 한 번에 받거나, 긴 영상 한 편을 챕터와 설명란 타임스탬프로 나눠 저장합니다.</p><small>M4A · MP3 · FLAC · Opus</small></article>
+<article><h3><a href="guide.html#matching">음반 정보 찾기</a></h3><p>영상 제목에서 실제 음반을 찾아 표지와 곡 정보를 채웁니다. 후보가 여럿이면 직접 고를 수 있습니다.</p><small>Apple Music · MusicBrainz · Groq 선택 연동</small></article>
+<article><h3><a href="guide.html#edit">폴더 일괄 편집</a></h3><p>폴더 이름을 선택해 여러 곡의 앨범명을 한 번에 고쳐도, 곡마다 다른 제목과 트랙 번호는 그대로 둡니다.</p><small>MP3 · M4A　/　곡 미리듣기</small></article>
+<article><h3><a href="guide.html#profile">기기별 출력</a></h3><p>컬러 iPod에는 500픽셀 표지를, 흑백 iPod에는 표지 없는 MP3를. 플레이어에 맞는 설정을 골라 쓰세요.</p><small>비트레이트 · ID3 버전 · 표지 크기</small></article>
+</div></section></main>
+<footer><strong>MDP</strong><a href="https://github.com/82-nosty/MDP/blob/HEAD/LICENSE">GPL-3.0</a><a href="guide.html">Docs →</a></footer><script src="viewer.js"></script></body></html>
